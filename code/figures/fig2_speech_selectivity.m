@@ -93,9 +93,11 @@ end
 
 %% Panels D-F: matched electrode sets
 
-M(1).vname='delay';    M(1).logt=1; M(1).label='delay';              M(1).unit='ms'; M(1).scale=1000; M(1).quant_all=P.delay_all(:); M(1).elec_mask=P.delay_reliable(:);
-M(2).vname='distance'; M(2).logt=0; M(2).label='distance';           M(2).unit='mm'; M(2).scale=1;    M(2).quant_all=S.te11_dist(:);      M(2).elec_mask=true(n_elec,1);
-M(3).vname='int_win';  M(3).logt=1; M(3).label='integration window'; M(3).unit='ms'; M(3).scale=1000; M(3).quant_all=P.int_win(:);   M(3).elec_mask=~isnan(P.int_win(:));
+% vname: internal key (file names, cached matched sets); dname: name used in
+% plot labels and Source Data (delay is called response latency in the paper)
+M(1).vname='delay';    M(1).dname='latency';  M(1).logt=1; M(1).label='response latency';   M(1).unit='ms'; M(1).scale=1000; M(1).quant_all=P.delay_all(:); M(1).elec_mask=P.delay_reliable(:);
+M(2).vname='distance'; M(2).dname='distance'; M(2).logt=0; M(2).label='distance';           M(2).unit='mm'; M(2).scale=1;    M(2).quant_all=S.te11_dist(:);      M(2).elec_mask=true(n_elec,1);
+M(3).vname='int_win';  M(3).dname='int_win';  M(3).logt=1; M(3).label='integration window'; M(3).unit='ms'; M(3).scale=1000; M(3).quant_all=P.int_win(:);   M(3).elec_mask=~isnan(P.int_win(:));
 panel = struct('distance', 'Fig 2d', 'delay', 'Fig 2e', 'int_win', 'Fig 2f');
 
 elecgroup_file = [P.project_directory '/electrode-groups/electrode-groups_speech-sel-' num2str(P.thresh_sel) ...
@@ -104,7 +106,7 @@ MM = load(elecgroup_file);
 
 bars = struct('vname', {}, 'h', {}, 'ci', {}, 'dots', {});
 for v = 1:numel(M)
-    vn = M(v).vname; mask = M(v).elec_mask; pn = panel.(vn);
+    vn = M(v).vname; dn = M(v).dname; mask = M(v).elec_mask; pn = panel.(vn);
     ss = ss_all(mask(ss_all)); ns = ns_all(mask(ns_all));
     % Matched non-selective set: for each speech-selective electrode, the
     % non-selective electrode closest in this variable at the same quantile
@@ -149,14 +151,14 @@ for v = 1:numel(M)
     plot([edges(1) ctr], [0 N1], 'Color', [0 0 0], 'LineStyle', '-', 'LineWidth', 6); hold on;
     plot([edges(1) ctr], [0 N0], 'Color', [0.75 0.75 0.75], 'LineStyle', ':', 'LineWidth', 6);
     plot([edges(1) ctr], [0 N2], 'Color', [0.6 0.6 0.6], 'LineStyle', '-.', 'LineWidth', 6);
-    legend({'speech-sel', 'non-sel', [vn '-matched']}); ylabel('# electrodes');
+    legend({'speech-sel', 'non-sel', [dn '-matched']}); ylabel('# electrodes');
     xlabel(ifelse(M(v).logt, ['log(' M(v).label ', s)'], [M(v).label ' (' M(v).unit ')']));
     set(figh, 'color', 'w');
     save_panel(figh, [figure_directory '/histograms/' vn '-matched']); close(figh);
     edges_raw = ifelse(M(v).logt, exp(edges), edges) * M(v).scale;   % histogram bins are in log(s) for delay/int_win; convert edges back to raw units
     sd_add('Fig 2', pn, sprintf('histogram (left): number of electrodes per %s bin', M(v).label), ...
         table(edges_raw(1:end-1)', edges_raw(2:end)', N1', N0', N2', 'VariableNames', ...
-        {['bin_lower_' M(v).unit], ['bin_upper_' M(v).unit], 'n_speech_selective', 'n_non_selective', ['n_' vn '_matched']}));
+        {['bin_lower_' M(v).unit], ['bin_upper_' M(v).unit], 'n_speech_selective', 'n_non_selective', ['n_' dn '_matched']}));
 
     % right half of panel: 68% interval, participant dots, significance bracket
     [r_m, s_m, n_m, ic_m, cc_m] = participant_invar(CC, IC, S, me, t, t_lim);
@@ -169,23 +171,23 @@ for v = 1:numel(M)
     ybr = estimate_axes(ax, [r_m; r_r; ci_m(:); ci_r(:)], Q.cap_shared);   % shared y-axis 0-1.2 for Fig 2D-F
     sig_bracket(ax, 1, 2, ybr, sig_label(Tv.p, Tv.p_bound), 'fontsize', 21.5);   % ~7 pt in the final figure, where this panel is shown at 32% of its exported size
     xlim([0.4 2.6]);
-    set(ax, 'xtick', 1:2, 'XTickLabel', {[vn '-matched'], 'speech-sel'}, 'TickLabelInterpreter', 'none'); set(figh, 'color', 'w');
+    set(ax, 'xtick', 1:2, 'XTickLabel', {[dn '-matched'], 'speech-sel'}, 'TickLabelInterpreter', 'none'); set(figh, 'color', 'w');
     save_panel(figh, [figure_directory '/elec-groups_invariance-metric_' vn '-matched-only']); close(figh);
     bars(end+1) = struct('vname', vn, 'h', [invar_m invar_ref], 'ci', [ci_m ci_r], 'dots', {{r_m, r_r}}); %#ok<AGROW>
 
     sd_add('Fig 2', pn, 'right: group IC/CC ratio (black line) and central 68% bootstrap interval (band)', ...
-        table({[vn '-matched non-selective']; 'speech-selective'}, [invar_m; invar_ref], [ci_m(1); ci_r(1)], [ci_m(2); ci_r(2)], ...
+        table({[dn '-matched non-selective']; 'speech-selective'}, [invar_m; invar_ref], [ci_m(1); ci_r(1)], [ci_m(2); ci_r(2)], ...
         [numel(me); numel(ss)], [numel(unique(me)); numel(unique(ss))], [numel(s_m); numel(s_r)], ...
         'VariableNames', {'group','IC_CC_ratio','CI68_lower','CI68_upper','n_electrode_entries','n_unique_electrodes','n_participants'}));
     % check: the group ratio equals the CC-weighted mean of the participant values (printed for comparison)
     chk = [sum(n_m.*cc_m.*r_m, 'omitnan')/sum(n_m.*cc_m.*isfinite(r_m)), sum(n_r.*cc_r.*r_r, 'omitnan')/sum(n_r.*cc_r.*isfinite(r_r))];
     fprintf('%s: weighted mean of shown participants = %.4f / %.4f (group ratio %.4f / %.4f)\n', vn, chk, invar_m, invar_ref);
     sd_add('Fig 2', pn, 'right: per-participant IC/CC ratios (dots); dot area ~ sqrt(weight); group ratio = weighted mean of participant ratios', ...
-        [part_table(s_m, [vn '-matched non-selective'], n_m, cc_m, ic_m, r_m); part_table(s_r, 'speech-selective', n_r, cc_r, ic_r, r_r)]);
+        [part_table(s_m, [dn '-matched non-selective'], n_m, cc_m, ic_m, r_m); part_table(s_r, 'speech-selective', n_r, cc_r, ic_r, r_r)]);
     sd_add('Fig 2', pn, 'per-electrode values, speech-selective (reference set)', elec_table(P, ss, 'speech-selective'));
     sd_add('Fig 2', pn, 'per-electrode values, non-selective (pool for matching)', elec_table(P, ns, 'non-selective'));
-    sd_add('Fig 2', pn, sprintf('per-electrode values, %s-matched non-selective (draw_count = times drawn)', vn), ...
-        elec_table(P, me, [vn '-matched non-selective']));
+    sd_add('Fig 2', pn, sprintf('per-electrode values, %s-matched non-selective (draw_count = times drawn)', dn), ...
+        elec_table(P, me, [dn '-matched non-selective']));
 end
 
 stats_save('fig2', tests);

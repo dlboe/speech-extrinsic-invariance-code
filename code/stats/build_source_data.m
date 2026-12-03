@@ -1,7 +1,8 @@
-function build_source_data(~)
+function build_source_data(P)
 % build_source_data - write "Source Data.xlsx": one sheet per figure, each
 % block labelled by panel with a one-line description above its table.
-% Blocks are collected by the figure scripts via sd_add().
+% Blocks are collected by the figure scripts via sd_add(). P (run_precompute)
+% supplies the electrode counts quoted on the About sheet.
 setup_paths();
 D = pkg_dirs();
 out = [D.stats '/Source Data.xlsx'];
@@ -13,6 +14,7 @@ about = {'Source Data for "Speech-selective neural populations exhibit strong an
     'Participants are identified by the anonymised codes used in the manuscript (UR#, HBRL#); electrodes by participant-electrode ID.'; ...
     'Error bounds are the values actually plotted: central 68% intervals of hierarchical bootstrap distributions (see Methods) unless stated otherwise.'; ...
     'Schematic panels (Fig 1a-e, 4a, 5a, Supp Fig 9a) contain no data and are not included.'};
+about = [about; selectivity_note(P)];
 writecell(about, out, 'Sheet', 'About', 'Range', 'A1');
 missing = {};
 for s = 1:numel(sheets)
@@ -31,4 +33,21 @@ end
 d = dir(out);
 fprintf('Source Data.xlsx: %.1f MB\n', d.bytes/1e6);
 if ~isempty(missing), fprintf(2, 'No Source Data for: %s\n', strjoin(missing, ', ')); end
+end
+
+% ---------------------------------------------------------------------
+function L = selectivity_note(P)
+% About-sheet lines explaining which electrodes have a speech-selectivity
+% value and which of them enter the LMEs (Fig 3e, Supp Fig 7)
+si = ~isnan(P.selectivity(:));
+ratio = ~isnan(P.invar_indiv_rom(:));        % per-electrode IC/CC ratio, NaN when mean CC <= floor
+lat = P.delay_reliable(:);
+np = @(m) numel(unique(P.S.subj_index(m)));
+L = {sprintf(['speech_selectivity_index is listed in every per-electrode block for each electrode where it was measured ' ...
+        '(%d electrodes from the %d participants who completed the natural-sounds experiment), including blocks whose panel does not use it; ' ...
+        'it is NaN for the other %d electrodes (%d participants).'], sum(si), np(si), sum(~si), np(~si)); ...
+     sprintf(['Of these %d, %d electrodes (%d participants) also have a per-electrode IC/CC ratio (mean CC over %g-%g ms above %g) ' ...
+        'and enter the LME of Supp Fig 7; %d of those (%d participants) also have a reliable response latency and enter the LME of Fig 3e. ' ...
+        'Group-level IC/CC ratios (e.g. Fig 2, Supp Fig 4) average CC and IC across a group''s electrodes before forming the ratio, so they include every electrode in the group.'], ...
+        sum(si), sum(si & ratio), np(si & ratio), 1000*P.fit_win, P.cc_boot_thresh, sum(si & ratio & lat), np(si & ratio & lat))};
 end

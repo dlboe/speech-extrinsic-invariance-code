@@ -106,11 +106,17 @@ for g = 1:3
         PT = [PT; table(s, repmat({groups(g).name}, numel(s), 1), repmat(cond(c,3), numel(s), 1), n, cc, ic, r, n.*cc, n.*cc/sum(n.*cc), 'VariableNames', ...
             {'participant','group','segments','n_electrodes','mean_CC_0_500ms','mean_IC_0_500ms','IC_CC_ratio','weight_summed_CC','weight_share'})]; %#ok<AGROW>
         if g == 1
-            E = elec_table(P, xi, 'x'); E.group(:) = {'all'}; E.group(ismember(xi, speech_sel_elec)) = {'speech-selective'};
-            E.group(ismember(xi, non_sel_elec)) = {'non-selective'}; E.segments = repmat(cond(c,3), height(E), 1);
+            % every electrode belongs to the all-electrodes group; selectivity_group
+            % is its speech-selectivity class (which defines the other two groups)
+            E = elec_table(P, xi, 'x');
+            E.selectivity_group = repmat({'neither (intermediate or unreliable SI)'}, height(E), 1);
+            E.selectivity_group(isnan(P.selectivity(xi))) = {'no SI (no natural-sounds data)'};
+            E.selectivity_group(ismember(xi, speech_sel_elec)) = {'speech-selective'};
+            E.selectivity_group(ismember(xi, non_sel_elec)) = {'non-selective'};
+            E.segments = repmat(cond(c,3), height(E), 1);
             E.mean_CC_0_500ms = mean(cond{c,1}(tw, xi), 1)'; E.mean_IC_0_500ms = mean(cond{c,2}(tw, xi), 1)';
             E.IC_CC_ratio = E.mean_IC_0_500ms ./ E.mean_CC_0_500ms; E.IC_CC_ratio(E.mean_CC_0_500ms <= Q.cc_floor) = NaN;
-            ET = [ET; E(:, {'participant','electrode','group','segments','mean_CC_0_500ms','mean_IC_0_500ms','IC_CC_ratio'})]; %#ok<AGROW>
+            ET = [ET; E(:, {'participant','electrode','selectivity_group','segments','mean_CC_0_500ms','mean_IC_0_500ms','IC_CC_ratio'})]; %#ok<AGROW>
         end
     end
 end
@@ -121,7 +127,8 @@ set(gcf, 'color', 'w');   % no legend box -- band colours (green = least, red = 
 save_panel(gcf, [figure_directory '/avg-vartypes_avg-rates_invariance-ratios'], 'clean', false); close(gcf);
 sd_add('Supp Fig 4', 'Supp Fig 4', 'bars: group IC/CC ratio for least- and most-distorted segments (median split of cochleagram MSE within each variation type and rate), central 68% bootstrap interval', BT);
 sd_add('Supp Fig 4', 'Supp Fig 4', 'per-participant IC/CC ratios (dots)', PT);
-sd_add('Supp Fig 4', 'Supp Fig 4', 'per-electrode values', ET);
+sd_add('Supp Fig 4', 'Supp Fig 4', sprintf(['per-electrode values: all %d electrodes, which together form the "all electrodes" group; ' ...
+    'selectivity_group = speech-selectivity class (the speech-selective and non-selective classes are the other two groups)'], n_elec), ET);
 D = table((1:n_words)', distortion(:,1), distortion(:,2), distortion(:,3), 'VariableNames', ...
     {'segment','distortion_MSE_normal_rate','distortion_MSE_fast_rate','distortion_MSE_slow_rate'});
 sd_add('Supp Fig 4', 'Supp Fig 4', 'per-segment distortion (mean squared difference between clean and varied cochleagrams, arbitrary cochleagram units)', D);
