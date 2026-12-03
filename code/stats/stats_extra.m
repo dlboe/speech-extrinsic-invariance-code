@@ -6,6 +6,7 @@ function stats_extra(P)
 %      drawn for every type (paired); difference of bootstrap ratios;
 %      p = 2*min(P(d<=0), P(d>=0)), Bonferroni-corrected for the 3 pairs.
 %   2. descriptive medians quoted in Results (latency, distance, int. window).
+%   3. posterior summaries of the LME without random slopes (Results).
 setup_paths();
 Q = figure_params();
 S = P.S; t = P.t; t_lim = P.t_lim;
@@ -36,12 +37,26 @@ for g = 1:2
     end
     fprintf('%s group ratios: background %.3f, reverb %.3f, filter %.3f\n', grp{g,2}, obs);
 end
-stats_save('extra', tests);
 for k = 1:numel(tests)
     s = tests{k};
     fprintf('%-60s nboot=%5d obs=%+.4f bootmean=%+.4f CI95=[%+.4f %+.4f] p=%.5f far=%d padj=%.5f\n', ...
         s.label, s.nboot, s.observed, s.boot_mean, s.ci95, s.p, s.n_far, s.p_adj);
 end
+% posterior summaries of the LME without random participant slopes
+% (quoted in the Results text, not shown in a figure)
+lme_dir = [P.project_directory '/LME/no_slopes'];
+names = {'alpha_s', 'alpha_h_dist', 'alpha_h_lat'};
+labels = {'speech selectivity', 'distance from PAC', 'response latency'};
+vals = cell(1,3);
+for i = 1:3, L = load(fullfile(lme_dir, [names{i} '.mat'])); vals{i} = L.values(:); end
+[~, lme] = posterior_table(vals, labels, names);
+for i = 1:3
+    lme{i}.label = ['LME, no random slopes: ' labels{i}];
+    lme{i}.where = 'Results text (model without random slopes)';
+    fprintf('%-60s %s\n', lme{i}.label, lme{i}.string);
+end
+tests = [tests, lme];
+stats_save('extra', tests);
 % descriptive medians (Results: "median response latency: 80 vs. 60 ms; distance: 25 vs. 17 mm;
 % integration window: 159 vs. 96 ms")
 r = P.delay_reliable(:); iw = P.int_win(:); d = S.te11_dist(:);

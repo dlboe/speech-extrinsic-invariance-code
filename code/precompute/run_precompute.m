@@ -219,7 +219,9 @@ if cache_stale || I.overwrite_precompute
     % dots by reliability -- noisier electrodes get smaller, less visually
     % prominent markers. A CC floor (cc_boot_thresh) excludes bootstrap
     % samples where the ceiling itself is too close to zero for the ratio
-    % to be meaningful.
+    % to be meaningful. Each bootstrap value is itself a ratio of window
+    % means (mean IC / mean CC), so invar_boot_sd is the bootstrap standard
+    % error of the ratio-of-means estimate (invar_indiv_rom below).
     invar_boot_ratio_thresh = nan(n_elec, nboot);
     for b = 1:nboot
         cc_b = mean(CC_boot_full(t_idx, :, b), 1)';
