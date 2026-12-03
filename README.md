@@ -2,13 +2,17 @@
 
 MATLAB code that regenerates every data panel and statistic in:
 
-> Boebinger, D., et al. Speech-selective neural populations exhibit strong and
+> Boebinger, D., Bandreddi, A., Skrill, D., Liao, G., Nourski, K. V.,
+> Howard, M. A., Garcia, C. M., Wychowski, T., Pilcher, W., &
+> Norman-Haignere, S. Speech-selective neural populations exhibit strong and
 > rapid invariance to extrinsic acoustic variation. *Nature Communications*
-> (2026). [CITATION AND DOI TO BE ADDED]
+> (2026).
 
 **This repository contains code only.** The data (intracranial recordings,
 electrode locations, stimuli, and cached intermediate results) are archived
-separately: [DATA REPOSITORY AND DOI TO BE ADDED].
+separately on Zenodo: https://doi.org/10.5281/zenodo.24791047.
+
+This code is archived on Zenodo: https://doi.org/10.5281/zenodo.24790684.
 
 ## Requirements
 
@@ -159,4 +163,9 @@ except for third-party files in `code/lib/`, which keep their own licenses
 
 ## Citation
 
-If you use this code, please cite the paper above. [CITATION TO BE ADDED]
+If you use this code, please cite the paper above and the code archive:
+
+> Boebinger, D., & Norman-Haignere, S. (2026). Code for: Speech-selective
+> neural populations exhibit strong and rapid invariance to extrinsic acoustic
+> variation (Version 1.0) [Computer software]. Zenodo.
+> https://doi.org/10.5281/zenodo.24790684
